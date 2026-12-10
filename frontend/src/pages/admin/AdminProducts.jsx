@@ -38,6 +38,7 @@ export default function AdminProducts() {
                 <th className="text-start p-4">{t('products_name_fr')}</th>
                 <th className="text-start p-4">{t('products_category')}</th>
                 <th className="text-start p-4">{t('products_price')}</th>
+                <th className="text-start p-4">{t('products_cost_value')}</th>
                 <th className="text-start p-4">{t('products_stock')}</th>
                 <th className="text-start p-4">{t('products_active')}</th>
                 <th className="text-end p-4"></th>
@@ -60,6 +61,12 @@ export default function AdminProducts() {
                   <td className="p-4 text-ink/60">{p.category_name_fr || '—'}</td>
                   <td className="p-4 text-burgundy font-semibold">
                     {Number(p.price).toLocaleString()} {t('currency')}
+                  </td>
+                  <td className="p-4 text-ink/70">
+                    {Number(p.cost_value ?? 0).toLocaleString()} {t('currency')}
+                    {!Number(p.fabric_cost) && !Number(p.sewing_cost) && (
+                      <span className="block text-amber-700 text-xs">⚠ {t('products_cost_missing')}</span>
+                    )}
                   </td>
                   <td className="p-4">
                     {p.variants && p.variants.length > 0 ? (
@@ -87,7 +94,7 @@ export default function AdminProducts() {
                 </tr>
               ))}
               {products.length === 0 && (
-                <tr><td colSpan="7" className="p-8 text-center text-ink/40">—</td></tr>
+                <tr><td colSpan="8" className="p-8 text-center text-ink/40">—</td></tr>
               )}
             </tbody>
           </table>

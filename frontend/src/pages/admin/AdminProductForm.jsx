@@ -11,6 +11,7 @@ import {
 import { SIZES } from '../../locales/sizes.js';
 
 const MAX_IMAGES = 5;
+const BAG_COST = 53; // must match backend/costs.js
 const HEX_RE = /^#([0-9a-fA-F]{3}){1,2}$/;
 
 const blank = {
@@ -22,6 +23,8 @@ const blank = {
   stock: '',
   category_id: '',
   is_active: 1,
+  fabric_cost: '',
+  sewing_cost: '',
 };
 
 export default function AdminProductForm({ mode }) {
@@ -66,6 +69,8 @@ export default function AdminProductForm({ mode }) {
           stock: p.stock ?? '',
           category_id: p.category_id || '',
           is_active: p.is_active,
+          fabric_cost: p.fabric_cost ?? '',
+          sewing_cost: p.sewing_cost ?? '',
         });
         setExistingImages((p.images || []).map((url, i) => ({ id: null, image_url: url, position: i })));
 
@@ -204,6 +209,8 @@ export default function AdminProductForm({ mode }) {
   if (loading) return <div className="text-ink/50">{t('loading')}</div>;
 
   const inputCls = 'w-full px-4 py-2.5 rounded-xl border border-rose-200 bg-white focus:outline-none focus:ring-2 focus:ring-rose-300';
+  const costValue = (Number(form.fabric_cost) || 0) + (Number(form.sewing_cost) || 0) + BAG_COST;
+  const unitMargin = (Number(form.price) || 0) - costValue;
   const totalImagesAfter = (replaceMode ? 0 : existingImages.length) + newFiles.length;
   const slotsRemaining = Math.max(0, MAX_IMAGES - (replaceMode ? 0 : existingImages.length));
 
@@ -259,6 +266,42 @@ export default function AdminProductForm({ mode }) {
               <option value={1}>✓</option>
               <option value={0}>✗</option>
             </select>
+          </div>
+        </div>
+
+        {/* COSTS — used for net profit on the dashboard */}
+        <div className="border-t border-rose-100 pt-6">
+          <label className="block text-sm font-medium text-ink mb-1">{t('products_costs')}</label>
+          <p className="text-xs text-ink/60 mb-4">{t('products_costs_intro')}</p>
+          <div className="grid sm:grid-cols-3 gap-5">
+            <div>
+              <label className="block text-xs text-ink/60 mb-1">{t('products_fabric_cost')}</label>
+              <input type="number" step="0.01" min="0" className={inputCls}
+                value={form.fabric_cost} onChange={(e) => setForm({ ...form, fabric_cost: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-xs text-ink/60 mb-1">{t('products_sewing_cost')}</label>
+              <input type="number" step="0.01" min="0" className={inputCls}
+                value={form.sewing_cost} onChange={(e) => setForm({ ...form, sewing_cost: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-xs text-ink/60 mb-1">{t('products_bag_cost')}</label>
+              <div className="px-4 py-2.5 rounded-xl border border-rose-100 bg-sand/40 text-ink/70">
+                {BAG_COST} {t('currency')}
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-6 text-sm">
+            <div>
+              <span className="text-ink/60">{t('products_cost_value')} : </span>
+              <span className="font-semibold text-ink">{costValue.toLocaleString()} {t('currency')}</span>
+            </div>
+            <div>
+              <span className="text-ink/60">{t('products_unit_margin')} : </span>
+              <span className={`font-semibold ${unitMargin >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                {unitMargin.toLocaleString()} {t('currency')}
+              </span>
+            </div>
           </div>
         </div>
 

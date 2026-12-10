@@ -41,6 +41,8 @@ db.exec(`
     image_url TEXT,
     category_id INTEGER,
     is_active INTEGER NOT NULL DEFAULT 1,
+    fabric_cost REAL NOT NULL DEFAULT 0,
+    sewing_cost REAL NOT NULL DEFAULT 0,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
   );
@@ -66,6 +68,7 @@ db.exec(`
     subtotal REAL NOT NULL DEFAULT 0,
     total REAL NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending',
+    delivery_cost REAL,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
 
@@ -101,6 +104,15 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_variants_product ON product_variants(product_id);
 
+  -- Sponsoring / advertising spend, entered manually from the admin panel.
+  CREATE TABLE IF NOT EXISTS sponsoring_expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    label TEXT,
+    amount REAL NOT NULL,
+    spent_on TEXT NOT NULL DEFAULT (DATE('now')),
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+
   CREATE TABLE IF NOT EXISTS admins (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
@@ -130,6 +142,15 @@ addColumnIfMissing('order_items', 'variant_id', 'INTEGER');
 addColumnIfMissing('order_items', 'size', 'TEXT');
 addColumnIfMissing('order_items', 'color_name', 'TEXT');
 addColumnIfMissing('order_items', 'color_hex', 'TEXT');
+
+// Cost tracking for net profit.
+// Product cost value = fabric_cost + sewing_cost + BAG_COST (see costs.js).
+addColumnIfMissing('products', 'fabric_cost', 'REAL NOT NULL DEFAULT 0');
+addColumnIfMissing('products', 'sewing_cost', 'REAL NOT NULL DEFAULT 0');
+// What the store actually pays the courier for an order (ZR Express tariff),
+// even when delivery was free for the customer. NULL on orders created before
+// this column existed — stats fall back to the tariff table for those.
+addColumnIfMissing('orders', 'delivery_cost', 'REAL');
 
 // product_variants table is created by CREATE TABLE IF NOT EXISTS above,
 // so no explicit ALTER needed for existing DBs.

@@ -21,6 +21,7 @@ export default function AdminDashboard() {
 
   if (!stats) return <div className="text-ink/50">{t('loading')}</div>;
 
+  const money = (n) => `${Math.round(Number(n) || 0).toLocaleString()} ${t('currency')}`;
   const maxRevenue = Math.max(1, ...stats.dailyRevenue.map((d) => d.revenue));
 
   return (
@@ -37,6 +38,42 @@ export default function AdminDashboard() {
           accent="bg-rose-50"
         />
         <StatCard label={t('admin_stats_products')} value={stats.totalProducts} />
+      </div>
+
+      {/* Net profit */}
+      <div className="bg-white rounded-2xl p-6 shadow-soft">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+          <div>
+            <h2 className="font-display text-2xl text-ink">{t('admin_stats_net_profit')}</h2>
+            <p className="text-xs text-ink/50 mt-1">{t('admin_stats_net_profit_formula')}</p>
+          </div>
+          <div className={`font-display text-4xl ${stats.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+            {money(stats.netProfit)}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+          <div className="rounded-xl bg-rose-50 p-4">
+            <div className="text-xs uppercase tracking-wider text-ink/50">{t('admin_stats_revenue')}</div>
+            <div className="text-lg font-semibold text-ink mt-1">{money(stats.totalRevenue)}</div>
+          </div>
+          <div className="rounded-xl bg-sand/60 p-4">
+            <div className="text-xs uppercase tracking-wider text-ink/50">− {t('admin_stats_delivery_cost')}</div>
+            <div className="text-lg font-semibold text-ink mt-1">{money(stats.deliveryCost)}</div>
+          </div>
+          <div className="rounded-xl bg-sand/60 p-4">
+            <div className="text-xs uppercase tracking-wider text-ink/50">− {t('admin_stats_product_cost')}</div>
+            <div className="text-lg font-semibold text-ink mt-1">{money(stats.productCost)}</div>
+          </div>
+          <div className="rounded-xl bg-sand/60 p-4">
+            <div className="text-xs uppercase tracking-wider text-ink/50">− {t('admin_stats_sponsoring')}</div>
+            <div className="text-lg font-semibold text-ink mt-1">{money(stats.sponsoringCost)}</div>
+          </div>
+        </div>
+        {stats.unitsMissingCost > 0 && (
+          <p className="text-xs text-amber-700 mt-4">
+            ⚠ {stats.unitsMissingCost} {t('admin_stats_units_missing_cost')}
+          </p>
+        )}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">

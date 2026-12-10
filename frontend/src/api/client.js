@@ -49,3 +49,7 @@ export const adminUpdateOrderStatus = (id, status) =>
 export const adminDeleteOrder = (id) => api.delete(`/orders/${id}`).then((r) => r.data);
 
 export const adminFetchStats = () => api.get('/stats').then((r) => r.data);
+
+export const adminFetchSponsoring = () => api.get('/sponsoring').then((r) => r.data);
+export const adminCreateSponsoring = (data) => api.post('/sponsoring', data).then((r) => r.data);
+export const adminDeleteSponsoring = (id) => api.delete(`/sponsoring/${id}`).then((r) => r.data);
