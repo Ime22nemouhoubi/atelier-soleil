@@ -11,6 +11,7 @@ const productsRoutes = require('./routes/products');
 const categoriesRoutes = require('./routes/categories');
 const ordersRoutes = require('./routes/orders');
 const statsRoutes = require('./routes/stats');
+const sponsoringRoutes = require('./routes/sponsoring');
 const { UPLOADS_DIR } = require('./middleware/upload');
 
 // --- Auto-sync admin credentials from .env on every startup ---
@@ -67,6 +68,7 @@ app.use('/api/products', productsRoutes);
 app.use('/api/categories', categoriesRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/sponsoring', sponsoringRoutes);
 
 // Optional: serve frontend build if both are deployed together
 const frontendDist = path.resolve(__dirname, '../frontend/dist');

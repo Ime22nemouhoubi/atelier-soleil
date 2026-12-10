@@ -30,6 +30,7 @@ export default function AdminLayout() {
           <NavLink to="/admin/products" className={linkCls}>🛍️ {t('admin_products')}</NavLink>
           <NavLink to="/admin/categories" className={linkCls}>🏷️ {t('admin_categories')}</NavLink>
           <NavLink to="/admin/orders" className={linkCls}>📦 {t('admin_orders')}</NavLink>
+          <NavLink to="/admin/sponsoring" className={linkCls}>📣 {t('admin_sponsoring')}</NavLink>
         </nav>
         <div className="p-3 border-t border-rose-100 hidden md:block space-y-2">
           <button

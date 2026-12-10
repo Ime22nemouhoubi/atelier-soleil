@@ -14,6 +14,7 @@ import AdminProducts from './pages/admin/AdminProducts.jsx';
 import AdminProductForm from './pages/admin/AdminProductForm.jsx';
 import AdminCategories from './pages/admin/AdminCategories.jsx';
 import AdminOrders from './pages/admin/AdminOrders.jsx';
+import AdminSponsoring from './pages/admin/AdminSponsoring.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 
 function ProtectedRoute({ children }) {
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="products/:id/edit" element={<AdminProductForm mode="edit" />} />
             <Route path="categories" element={<AdminCategories />} />
             <Route path="orders" element={<AdminOrders />} />
+            <Route path="sponsoring" element={<AdminSponsoring />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" />} />

@@ -18,8 +18,12 @@ Stack: **React + Vite + Tailwind** (frontend) · **Node.js + Express + SQLite** 
 - 📱 Fully responsive
 
 ### Admin panel (`/admin/login`)
-- 📊 **Dashboard** — total orders, pending, delivered, revenue, top 5 articles, last 7 days chart
-- 🛍️ **Articles** — add / edit / delete, with image upload
+- 📊 **Dashboard** — total orders, pending, delivered, revenue, **net profit**, top 5 articles, last 7 days chart
+  - Net profit = revenue − (delivery cost + product cost + sponsoring), on delivered orders
+  - Product cost = fabric cost + sewing cost + 53 DA bag (fixed, see `backend/costs.js`)
+  - Delivery cost = the ZR Express tariff the store pays, even when delivery was free for the customer
+- 📣 **Sponsoring** — log ad / sponsoring spend; the total is deducted from net profit
+- 🛍️ **Articles** — add / edit / delete, with image upload and fabric / sewing costs (visible to the admin only)
 - 🏷️ **Categories** — full CRUD
 - 📦 **Orders** — list, view detail, change status
 - 🔐 JWT-based authentication, auto-syncs password from env vars on startup

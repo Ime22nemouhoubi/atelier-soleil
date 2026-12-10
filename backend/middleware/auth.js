@@ -17,4 +17,18 @@ function authRequired(req, res, next) {
   }
 }
 
-module.exports = { authRequired, JWT_SECRET };
+// True when the request carries a valid admin token. Used by public routes
+// that show extra fields (e.g. product costs) to the admin only.
+function isAdminRequest(req) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) return false;
+  try {
+    jwt.verify(token, JWT_SECRET);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { authRequired, isAdminRequest, JWT_SECRET };

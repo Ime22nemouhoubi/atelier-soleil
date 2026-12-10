@@ -87,4 +87,14 @@ function computeDeliveryFee(wilayaName, deliveryType, subtotal) {
   return { fee: rawFee, available: true };
 }
 
-module.exports = { DELIVERY_PRICES, FREE_DELIVERY_THRESHOLD, computeDeliveryFee };
+/**
+ * What the store pays the courier for this wilaya + delivery type, regardless
+ * of whether the customer got free delivery. Used for net-profit calculation.
+ */
+function courierCost(wilayaName, deliveryType) {
+  const prices = DELIVERY_PRICES[wilayaName];
+  if (!prices) return 0;
+  return Number(prices[deliveryType]) || 0;
+}
+
+module.exports = { DELIVERY_PRICES, FREE_DELIVERY_THRESHOLD, computeDeliveryFee, courierCost };

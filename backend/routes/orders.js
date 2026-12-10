@@ -2,7 +2,7 @@
 const express = require('express');
 const db = require('../db');
 const { authRequired } = require('../middleware/auth');
-const { computeDeliveryFee, DELIVERY_PRICES, FREE_DELIVERY_THRESHOLD } = require('../deliveryPricing');
+const { computeDeliveryFee, courierCost, DELIVERY_PRICES, FREE_DELIVERY_THRESHOLD } = require('../deliveryPricing');
 
 const router = express.Router();
 
@@ -75,11 +75,12 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: `Livraison ${deliveryType === 'home' ? 'à domicile' : 'stop desk'} indisponible pour ${wilaya}` });
   }
   const total = subtotal + deliveryFee;
+  const deliveryCost = courierCost(wilaya, deliveryType);
 
   const insertOrder = db.prepare(
     `INSERT INTO orders (customer_name, customer_phone, wilaya, address, notes,
-                         delivery_type, delivery_fee, subtotal, total)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                         delivery_type, delivery_fee, delivery_cost, subtotal, total)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   const insertItem = db.prepare(
     `INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity, variant_id, size, color_name, color_hex)
@@ -98,6 +99,7 @@ router.post('/', (req, res) => {
       (notes || '').trim(),
       deliveryType,
       deliveryFee,
+      deliveryCost,
       subtotal,
       total
     );

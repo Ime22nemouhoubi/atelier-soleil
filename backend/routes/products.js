@@ -3,7 +3,8 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const db = require('../db');
-const { authRequired } = require('../middleware/auth');
+const { authRequired, isAdminRequest } = require('../middleware/auth');
+const { BAG_COST, productCostValue } = require('../costs');
 const { upload, UPLOADS_DIR } = require('../middleware/upload');
 
 const router = express.Router();
@@ -32,7 +33,13 @@ function getProductVariants(productId) {
     .all(productId);
 }
 
-function serializeProduct(req, p) {
+function parseCost(v, fallback = 0) {
+  if (v === undefined || v === null || v === '') return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+function serializeProduct(req, p, isAdmin = false) {
   const images = getProductImages(p.id);
   const galleryUrls = images.map((img) => buildImageUrl(req, img.image_url));
   // Legacy single image as fallback if no gallery entries exist
@@ -41,8 +48,14 @@ function serializeProduct(req, p) {
   const variants = getProductVariants(p.id);
   // Aggregate totals for admin listing convenience
   const totalVariantStock = variants.reduce((s, v) => s + (v.stock || 0), 0);
+  // Costs are internal: only the admin sees them.
+  const { fabric_cost, sewing_cost, ...publicFields } = p;
+  const costFields = isAdmin
+    ? { fabric_cost, sewing_cost, bag_cost: BAG_COST, cost_value: productCostValue(p) }
+    : {};
   return {
-    ...p,
+    ...publicFields,
+    ...costFields,
     image_url: allImages[0] || null, // primary image (back-compat)
     images: allImages,
     variants,
@@ -118,7 +131,8 @@ router.get('/', (req, res) => {
   }
   sql += ' ORDER BY p.created_at DESC';
   const rows = db.prepare(sql).all(...params);
-  res.json(rows.map((r) => serializeProduct(req, r)));
+  const isAdmin = isAdminRequest(req);
+  res.json(rows.map((r) => serializeProduct(req, r, isAdmin)));
 });
 
 router.get('/:id', (req, res) => {
@@ -129,13 +143,13 @@ router.get('/:id', (req, res) => {
     )
     .get(Number(req.params.id));
   if (!row) return res.status(404).json({ error: 'Product not found' });
-  res.json(serializeProduct(req, row));
+  res.json(serializeProduct(req, row, isAdminRequest(req)));
 });
 
 // ---------- ADMIN ----------
 // Accept up to 5 images under the field name "images"
 router.post('/', authRequired, upload.array('images', MAX_IMAGES), (req, res) => {
-  const { name_fr, name_ar, description_fr, description_ar, price, stock, category_id, is_active, variants: variantsRaw } = req.body;
+  const { name_fr, name_ar, description_fr, description_ar, price, stock, category_id, is_active, fabric_cost, sewing_cost, variants: variantsRaw } = req.body;
   if (!name_fr || !name_ar || price === undefined) {
     return res.status(400).json({ error: 'name_fr, name_ar and price are required' });
   }
@@ -149,8 +163,8 @@ router.post('/', authRequired, upload.array('images', MAX_IMAGES), (req, res) =>
   const tx = db.transaction(() => {
     const result = db
       .prepare(
-        `INSERT INTO products (name_fr, name_ar, description_fr, description_ar, price, stock, image_url, category_id, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO products (name_fr, name_ar, description_fr, description_ar, price, stock, image_url, category_id, is_active, fabric_cost, sewing_cost)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         name_fr,
@@ -161,7 +175,9 @@ router.post('/', authRequired, upload.array('images', MAX_IMAGES), (req, res) =>
         Number(stock || 0),
         primaryFilename,
         category_id ? Number(category_id) : null,
-        is_active === undefined ? 1 : Number(is_active)
+        is_active === undefined ? 1 : Number(is_active),
+        parseCost(fabric_cost),
+        parseCost(sewing_cost)
       );
     const productId = result.lastInsertRowid;
     const stmt = db.prepare('INSERT INTO product_images (product_id, image_url, position) VALUES (?, ?, ?)');
@@ -179,7 +195,7 @@ router.put('/:id', authRequired, upload.array('images', MAX_IMAGES), (req, res) 
   const existing = db.prepare('SELECT * FROM products WHERE id=?').get(id);
   if (!existing) return res.status(404).json({ error: 'Product not found' });
 
-  const { name_fr, name_ar, description_fr, description_ar, price, stock, category_id, is_active, replace_images, variants: variantsRaw } = req.body;
+  const { name_fr, name_ar, description_fr, description_ar, price, stock, category_id, is_active, fabric_cost, sewing_cost, replace_images, variants: variantsRaw } = req.body;
   let variants;
   try { variants = parseVariants(variantsRaw); }
   catch (err) { return res.status(400).json({ error: `variants: ${err.message}` }); }
@@ -189,7 +205,7 @@ router.put('/:id', authRequired, upload.array('images', MAX_IMAGES), (req, res) 
 
   const tx = db.transaction(() => {
     db.prepare(
-      `UPDATE products SET name_fr=?, name_ar=?, description_fr=?, description_ar=?, price=?, stock=?, category_id=?, is_active=? WHERE id=?`
+      `UPDATE products SET name_fr=?, name_ar=?, description_fr=?, description_ar=?, price=?, stock=?, category_id=?, is_active=?, fabric_cost=?, sewing_cost=? WHERE id=?`
     ).run(
       name_fr ?? existing.name_fr,
       name_ar ?? existing.name_ar,
@@ -199,6 +215,8 @@ router.put('/:id', authRequired, upload.array('images', MAX_IMAGES), (req, res) 
       stock !== undefined ? Number(stock) : existing.stock,
       category_id !== undefined ? (category_id ? Number(category_id) : null) : existing.category_id,
       is_active !== undefined ? Number(is_active) : existing.is_active,
+      fabric_cost !== undefined ? parseCost(fabric_cost) : existing.fabric_cost,
+      sewing_cost !== undefined ? parseCost(sewing_cost) : existing.sewing_cost,
       id
     );
 
